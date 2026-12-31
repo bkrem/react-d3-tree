@@ -176,6 +176,15 @@ class Tree extends React.Component<TreeProps, TreeState> {
         .scaleExtent(zoomable ? [scaleExtent.min, scaleExtent.max] : [zoom, zoom])
         // TODO: break this out into a separate zoom handler fn, rather than inlining it.
         .filter((event: any) => {
+          // Reject disabled gestures before D3 updates its internal zoom transform.
+          // Ignoring their zoom events alone leaves an invisible pan offset that
+          // jumps into view as soon as a later permitted wheel zoom is handled.
+          if (
+            !this.props.draggable &&
+            ['mousedown', 'touchstart', 'dblclick'].includes(event.type)
+          ) {
+            return false;
+          }
           if (hasInteractiveNodes) {
             return (
               event.target.classList.contains(this.svgInstanceRef) ||
