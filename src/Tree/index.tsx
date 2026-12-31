@@ -78,6 +78,8 @@ class Tree extends React.Component<TreeProps, TreeState> {
     sourceEvent: MouseEvent;
   } = null;
 
+  private svgRef = React.createRef<SVGSVGElement>();
+
   svgInstanceRef = `rd3t-svg-${generateId()}`;
   gInstanceRef = `rd3t-g-${generateId()}`;
 
@@ -138,7 +140,7 @@ class Tree extends React.Component<TreeProps, TreeState> {
   }
 
   componentWillUnmount() {
-    select(`.${this.svgInstanceRef}`).on('.zoom', null);
+    select(this.svgRef.current).on('.zoom', null);
     if (this.activeZoomMouseGesture) {
       const { view, mouseup, sourceEvent } = this.activeZoomMouseGesture;
       this.activeZoomMouseGesture = null;
@@ -165,8 +167,8 @@ class Tree extends React.Component<TreeProps, TreeState> {
    */
   bindZoomListener(props: TreeProps) {
     const { zoomable, scaleExtent, translate, zoom, onUpdate, hasInteractiveNodes } = props;
-    const svg = select(`.${this.svgInstanceRef}`);
-    const g = select(`.${this.gInstanceRef}`);
+    const svg = select(this.svgRef.current);
+    const g = svg.select<SVGGElement>('.rd3t-g');
 
     // Sets initial offset, so that first pan and zoom does not jump back to default [0,0] coords.
     // @ts-ignore
@@ -177,11 +179,7 @@ class Tree extends React.Component<TreeProps, TreeState> {
         // TODO: break this out into a separate zoom handler fn, rather than inlining it.
         .filter((event: any) => {
           if (hasInteractiveNodes) {
-            return (
-              event.target.classList.contains(this.svgInstanceRef) ||
-              event.target.classList.contains(this.gInstanceRef) ||
-              event.shiftKey
-            );
+            return event.target === svg.node() || event.target === g.node() || event.shiftKey;
           }
           return true;
         })
@@ -455,8 +453,8 @@ class Tree extends React.Component<TreeProps, TreeState> {
   centerNode = (hierarchyPointNode: HierarchyPointNode<TreeNodeDatum>) => {
     const { dimensions, orientation, zoom, centeringTransitionDuration } = this.props;
     if (dimensions) {
-      const g = select(`.${this.gInstanceRef}`);
-      const svg = select(`.${this.svgInstanceRef}`);
+      const svg = select(this.svgRef.current);
+      const g = svg.select<SVGGElement>('.rd3t-g');
       const scale = this.state.d3.scale;
 
       let x: number;
@@ -579,6 +577,7 @@ class Tree extends React.Component<TreeProps, TreeState> {
       <div className="rd3t-tree-container rd3t-grabbable">
         <style>{globalCss}</style>
         <svg
+          ref={this.svgRef}
           className={`rd3t-svg ${this.svgInstanceRef} ${svgClassName}`}
           width="100%"
           height="100%"
